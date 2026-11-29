@@ -83,15 +83,23 @@ merged_df = coois_df.merge(
     validate="many_to_one",
 )
 
-# === STEP 7: Variance Math (Using Signed Quantities) ===
-
+# === STEP 7: Variance Math (Aligned to SAP Base Unit of Measure) ===
 merged_df["standard_expected_cost"] = (
-    merged_df["qty_in_uoe_+_sign"] * merged_df["standard_cost_per_unit"]
+    merged_df["qty_in_base_un._+_sign"] * merged_df["standard_cost_per_unit"]
 )
 merged_df["total_variance"] = (
     merged_df["amt.in_loc.cur."] - merged_df["standard_expected_cost"]
 )
 
+# Diagnostic audit columns: surface where shop-floor entry unit differs from Base Unit
+merged_df["uom_conversion_ratio"] = np.where(
+    merged_df["qty_in_base_un._+_sign"] != 0,
+    merged_df["qty_in_uoe_+_sign"] / merged_df["qty_in_base_un._+_sign"],
+    np.nan,
+)
+merged_df["uom_mismatch_flag"] = (
+    merged_df["qty_in_uoe_+_sign"].fillna(0) != merged_df["qty_in_base_un._+_sign"].fillna(0)
+)
 # === STEP 8: Export ===
 
 os.makedirs("data/processed", exist_ok=True)
